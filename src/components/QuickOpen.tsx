@@ -66,7 +66,7 @@ export function QuickOpen({ items, vault, onOpenItem, onOpenPath, onOpenVideo, o
   const results = useMemo(() => {
     // A pasted YouTube link: watch it.
     const ref = parseYouTube(q)
-    if (ref) return [{ key: 'youtube', name: 'Watch this video', where: 'YouTube', kind: 'video' as const, open: () => onOpenVideo(ref) }]
+    if (ref) return [{ key: 'youtube', name: ref.id ? 'Watch this video' : 'Watch this playlist', where: 'YouTube', kind: 'video' as const, open: () => onOpenVideo(ref) }]
     if (!q.trim()) return candidates.slice(0, 12)
     return candidates
       .map((c) => ({ c, s: score(q.trim(), `${c.where === 'Note' || c.where === 'Library' || c.where === 'YouTube' ? '' : c.where + '/'}${c.name}`) }))
