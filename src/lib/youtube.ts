@@ -87,6 +87,42 @@ export async function fetchTitle(ref: VideoRef): Promise<string | null> {
   }
 }
 
+/** What a playlist's list needs to know about one of its videos. `blocked`
+ *  is a video whose owner only lets it play on YouTube itself. */
+export interface VideoInfo {
+  title?: string
+  blocked?: boolean
+}
+
+const infos = new Map<string, Promise<VideoInfo>>()
+
+/** A video's title and whether it can play here, asked of YouTube once. */
+export function videoInfo(id: string): Promise<VideoInfo> {
+  let info = infos.get(id)
+  if (!info) {
+    info = fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`)
+      .then(async (res): Promise<VideoInfo> => {
+        // YouTube answers 401 for a video that may not be embedded.
+        if (res.status === 401 || res.status === 403) return { blocked: true }
+        if (!res.ok) return {}
+        const body = (await res.json()) as { title?: string }
+        return { title: body.title?.trim() || undefined }
+      })
+      .catch(() => {
+        // Offline, say: ask again next time.
+        infos.delete(id)
+        return {}
+      })
+    infos.set(id, info)
+  }
+  return info
+}
+
+/** The same video on YouTube's own site. */
+export function watchUrl(id: string, list?: string): string {
+  return `https://www.youtube.com/watch?v=${id}${list ? `&list=${list}` : ''}`
+}
+
 // ---- Open players ----------------------------------------------------------
 
 export interface Player {
@@ -96,7 +132,7 @@ export interface Player {
   list?: string
   time(): number
   playing(): boolean
-  command(func: 'playVideo' | 'pauseVideo' | 'seekTo', args?: unknown[]): void
+  command(func: 'playVideo' | 'pauseVideo' | 'seekTo' | 'playVideoAt', args?: unknown[]): void
   /** Plays another video, of the same playlist if there is one, from `start`. */
   load(videoId: string, start?: number): void
 }

@@ -192,6 +192,7 @@ export function addVideo(ref: VideoRef): string {
     : // Failing the video on its own, a playlist that is up to it.
       (videos.find((i) => !i.video?.list && i.video?.id === ref.id) ?? videos.find((i) => i.video?.id === ref.id))
   if (existing) {
+    nameUnnamedVideo(existing.id)
     const moved = ref.id !== undefined && ref.id !== existing.video?.id
     const position = ref.start ?? (moved ? 0 : undefined)
     if (moved || position !== undefined) {
@@ -215,6 +216,19 @@ export function addVideo(ref: VideoRef): string {
   }
   emit()
   persist()
+  nameVideo(id, ref)
+  return id
+}
+
+/** Asks again for the title of a video or playlist that never got one, as
+ *  when the video it was opened on is one YouTube will not name. */
+export function nameUnnamedVideo(id: string) {
+  const item = items[id]
+  if (item?.video && !item.named && (item.title === 'YouTube video' || item.title === 'YouTube playlist')) nameVideo(id, item.video)
+}
+
+/** Titles a video or playlist from YouTube, once it answers. */
+function nameVideo(id: string, ref: VideoRef) {
   // A playlist YouTube won't name (a mix, say) goes by its video instead.
   void fetchTitle(ref).then((title) => title ?? (ref.list && ref.id ? fetchTitle({ id: ref.id }) : null)).then((title) => {
     if (!title || !items[id]) return
@@ -222,7 +236,6 @@ export function addVideo(ref: VideoRef): string {
     emit()
     persist()
   })
-  return id
 }
 
 /** Remembers where you stopped watching, so the video picks up there: in a
