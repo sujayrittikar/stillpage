@@ -34,9 +34,10 @@ export interface Item {
   draft?: boolean
   /** Named by hand, so the title no longer follows the first line. */
   named?: boolean
-  /** A YouTube video: which one, and the playlist it was opened from. */
-  video?: { id: string; list?: string }
-  /** Seconds into a video where you stopped watching. */
+  /** A YouTube video, or a playlist and the video you are up to in it (none
+   *  until it first plays). One of the two is always there. */
+  video?: { id?: string; list?: string }
+  /** Seconds into the video where you stopped watching. */
   position?: number
 }
 

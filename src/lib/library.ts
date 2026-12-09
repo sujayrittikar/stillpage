@@ -182,14 +182,24 @@ export function createNote(initial = ''): string {
   return id
 }
 
-/** Adds a YouTube video to the library, or finds it if it's there already.
- *  A time in the link becomes where it starts playing. */
+/** Adds a YouTube video or playlist to the library, or finds it if it's
+ *  there already. A playlist is one item however many of its videos you open:
+ *  a video in the link is where it plays from, a time where that starts. */
 export function addVideo(ref: VideoRef): string {
-  const existing = Object.values(items).find((i) => i.kind === 'video' && i.video?.id === ref.id)
+  const videos = Object.values(items).filter((i) => i.kind === 'video')
+  const existing = ref.list
+    ? videos.find((i) => i.video?.list === ref.list)
+    : // Failing the video on its own, a playlist that is up to it.
+      (videos.find((i) => !i.video?.list && i.video?.id === ref.id) ?? videos.find((i) => i.video?.id === ref.id))
   if (existing) {
-    items[existing.id] = { ...existing, ...(ref.start !== undefined && { position: ref.start }), ...(ref.list && { video: { id: ref.id, list: ref.list } }) }
-    emit()
-    persist()
+    nameUnnamedVideo(existing.id)
+    const moved = ref.id !== undefined && ref.id !== existing.video?.id
+    const position = ref.start ?? (moved ? 0 : undefined)
+    if (moved || position !== undefined) {
+      items[existing.id] = { ...existing, video: { ...existing.video, ...(ref.id && { id: ref.id }) }, ...(position !== undefined && { position }) }
+      emit()
+      persist()
+    }
     return existing.id
   }
   const id = uid()
@@ -197,8 +207,8 @@ export function addVideo(ref: VideoRef): string {
   items[id] = {
     id,
     kind: 'video',
-    title: 'YouTube video',
-    video: { id: ref.id, ...(ref.list && { list: ref.list }) },
+    title: ref.list ? 'YouTube playlist' : 'YouTube video',
+    video: { ...(ref.id && { id: ref.id }), ...(ref.list && { list: ref.list }) },
     ...(ref.start !== undefined && { position: ref.start }),
     createdAt: now,
     updatedAt: now,
@@ -206,20 +216,36 @@ export function addVideo(ref: VideoRef): string {
   }
   emit()
   persist()
-  void fetchTitle(ref.id).then((title) => {
+  nameVideo(id, ref)
+  return id
+}
+
+/** Asks again for the title of a video or playlist that never got one, as
+ *  when the video it was opened on is one YouTube will not name. */
+export function nameUnnamedVideo(id: string) {
+  const item = items[id]
+  if (item?.video && !item.named && (item.title === 'YouTube video' || item.title === 'YouTube playlist')) nameVideo(id, item.video)
+}
+
+/** Titles a video or playlist from YouTube, once it answers. */
+function nameVideo(id: string, ref: VideoRef) {
+  // A playlist YouTube won't name (a mix, say) goes by its video instead.
+  void fetchTitle(ref).then((title) => title ?? (ref.list && ref.id ? fetchTitle({ id: ref.id }) : null)).then((title) => {
     if (!title || !items[id]) return
     items[id] = { ...items[id], title }
     emit()
     persist()
   })
-  return id
 }
 
-/** Remembers where you stopped watching, so the video picks up there. */
-export function setVideoPosition(id: string, seconds: number) {
+/** Remembers where you stopped watching, so the video picks up there: in a
+ *  playlist, which video as well as how far in. */
+export function setVideoPosition(id: string, seconds: number, videoId?: string) {
   const item = items[id]
-  if (!item || Math.abs((item.position ?? 0) - seconds) < 1) return
-  items[id] = { ...item, position: seconds }
+  if (!item?.video) return
+  const moved = !!videoId && !!item.video.list && videoId !== item.video.id
+  if (!moved && Math.abs((item.position ?? 0) - seconds) < 1) return
+  items[id] = { ...item, position: seconds, ...(moved && { video: { ...item.video, id: videoId } }) }
   emit()
   persist()
 }

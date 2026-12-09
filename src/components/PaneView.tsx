@@ -148,7 +148,7 @@ export function PaneView(p: Props) {
                 <Icon name="note" size={16} /> New note
               </button>
               <button className="btn quiet" onClick={() => setAskingVideo((a) => !a)} aria-expanded={askingVideo}>
-                <Icon name="play" size={14} /> YouTube video
+                <Icon name="play" size={14} /> YouTube video or playlist
               </button>
             </div>
             {askingVideo && (
@@ -175,7 +175,7 @@ export function PaneView(p: Props) {
                 <button className="btn small">Watch</button>
               </form>
             )}
-            {videoError && <p className="empty-formats video-error">That doesn't look like a YouTube video link.</p>}
+            {videoError && <p className="empty-formats video-error">That doesn't look like a YouTube video or playlist link.</p>}
             <p className="empty-formats">PDF, Word, PowerPoint, Excel, CSV, EPUB, Markdown, Jupyter, OpenDocument, RTF, HTML, images, source code and YouTube videos.</p>
           </div>
         )}

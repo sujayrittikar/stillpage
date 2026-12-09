@@ -127,7 +127,7 @@ export function Library(props: Props) {
                     <button className="lib-open" onClick={() => onOpen(item.id)}>
                       <span className="lib-title">{item.title}</span>
                       <span className="lib-meta">
-                        {item.format ? FORMAT_LABEL[item.format] : item.kind === 'video' ? (item.position ? `YouTube, at ${clock(item.position)}` : 'YouTube') : 'note'}, {ago(item.kind === 'note' ? item.updatedAt : item.lastOpenedAt)}
+                        {item.format ? FORMAT_LABEL[item.format] : item.kind === 'video' ? (`YouTube${item.video?.list ? ' playlist' : ''}${item.position ? `, at ${clock(item.position)}` : ''}`) : 'note'}, {ago(item.kind === 'note' ? item.updatedAt : item.lastOpenedAt)}
                       </span>
                     </button>
                     <button

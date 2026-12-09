@@ -269,14 +269,15 @@ export default function App() {
 
   const newNote = useCallback(() => openBeside(createNote()), [openBeside])
 
-  /** Opens a YouTube video. Into the given pane; otherwise where you are
-   *  reading, as one more tab, or beside the note you are writing in, which
-   *  keeps the keyboard. A time in the link seeks there. */
+  /** Opens a YouTube video or playlist. Into the given pane; otherwise where
+   *  you are reading, as one more tab, or beside the note you are writing in,
+   *  which keeps the keyboard. A time in the link seeks there. */
   const openVideo = useCallback(
     (ref: VideoRef, paneId?: string) => {
       const id = addVideo(ref)
       const player = playerFor(id)
-      if (player && ref.start !== undefined) {
+      if (player && ref.id && ref.id !== player.videoId) player.load(ref.id, ref.start)
+      else if (player && ref.start !== undefined) {
         player.command('seekTo', [ref.start, true])
         player.command('playVideo')
       }
@@ -305,9 +306,10 @@ export default function App() {
   const stamp = useCallback(async () => {
     const player = currentPlayer()
     if (!player) return toast('Open a YouTube video first: paste its link anywhere.')
+    if (!player.videoId) return toast('The playlist is still loading. Try again in a moment.')
     const at = player.time()
     const label = clock(at)
-    const href = timestampUrl(player.videoId, at)
+    const href = timestampUrl(player.videoId, at, player.list)
     const focused = layout.panes.find((p) => p.id === layout.focused)
     let target = focused?.active && getItem(focused.active)?.kind === 'note' ? focused.active : lastNote.current && getItem(lastNote.current) ? lastNote.current : null
     if (!target) target = createNote(`# Notes on ${getItem(player.itemId)?.title ?? 'a video'}\n\n`)
